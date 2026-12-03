@@ -14,6 +14,7 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import javafx.scene.paint.Color;
 import javafx.scene.shape.Circle;
 import javafx.scene.text.Font;
 import javafx.stage.Stage;
@@ -31,6 +32,13 @@ public class App extends Application {
 
     private boolean isStartPlaced = false;
     private boolean isEndPlaced = false;
+
+    private int rowDefault = 10;
+    private int colDefault = 10;
+    private int rows = rowDefault;
+    private int cols = colDefault;
+    private int maxRow = 30;
+    private int maxCol = 80;
 
     private static final Font pixelFont = Font.loadFont(App.class.getResourceAsStream("font/LowresPixel-Regular.otf"), 24);
     private static final ColorAdjust dullEffect = new ColorAdjust();
@@ -85,17 +93,17 @@ public class App extends Application {
 
     private void selectGridSize() {
 
-        Spinner<Integer> numberRowSpinner = new Spinner<>(10, 75, 1);
-        Spinner<Integer> numberColSpinner = new Spinner<>(10, 75, 1);
+        Spinner<Integer> numberRowSpinner = new Spinner<>(rowDefault, maxRow, 1);
+        Spinner<Integer> numberColSpinner = new Spinner<>(colDefault, maxCol, 1);
 
         numberRowSpinner.setEditable(true);
         numberColSpinner.setEditable(true);
 
-        Label rowLabel = new Label("Row Count: ");
-        Label colLabel = new Label("Col Count: ");
+        Label rowLabel = new Label("Row Count( " + rowDefault + " to " + maxRow + " ): ");
+        Label colLabel = new Label("Col Count( " + colDefault + " to " + maxCol + " ): ");
 
-        rowLabel.setFont(Font.font(pixelFont.getFamily(), 30));
-        colLabel.setFont(Font.font(pixelFont.getFamily(), 80));
+        rowLabel.setFont(Font.font(pixelFont.getFamily(), 40));
+        colLabel.setFont(Font.font(pixelFont.getFamily(), 40));
 
         HBox row = new HBox(10, rowLabel, numberRowSpinner);
         HBox col = new HBox(10, colLabel, numberColSpinner);
@@ -114,9 +122,9 @@ public class App extends Application {
             numberColSpinner.increment(0);
 
             if (e.getClickCount() == 1) {
-                int rowCount = Math.min(numberRowSpinner.getValue(), 30);
-                int colCount = Math.min(numberColSpinner.getValue(), 80);
-                createPathFinding(rowCount, colCount);
+                rows = Math.min(numberRowSpinner.getValue(), maxRow);
+                cols = Math.min(numberColSpinner.getValue(), maxCol);
+                createPathFinding();
             }
         });
         confirm.setOnMouseEntered(e -> {
@@ -134,11 +142,37 @@ public class App extends Application {
         root.show();
     }
 
-    private void createPathFinding(int rowCount, int colCount) {
+    private void createPathFinding() {
         this.borderPane = new BorderPane();
 
         createCellPicker();
-        createGrid(rowCount, colCount);
+        createGridSizeBlock();
+        createGrid();
+    }
+
+    private void createGridSizeBlock() {
+        Label rowLabel = new Label("Rows: ");
+        Label rowCountLabel = new Label("" + rows);
+        rowCountLabel.setTextFill(Color.SKYBLUE);
+        
+        Label colLabel = new Label("Cols: ");
+        Label colCountLabel = new Label("" + cols);
+        colCountLabel.setTextFill(Color.SKYBLUE);
+
+        rowLabel.setFont(pixelFont); 
+        rowCountLabel.setFont(pixelFont);
+        colLabel.setFont(pixelFont);
+        colCountLabel.setFont(pixelFont);
+
+        HBox row = new HBox(2, rowLabel, rowCountLabel);
+        HBox col = new HBox(2, colLabel, colCountLabel);
+
+        HBox hbox = new HBox(10, row, col);
+        hbox.setPadding(new Insets(5));
+
+        borderPane.setTop(hbox);
+        BorderPane.setAlignment(hbox, Pos.TOP_LEFT);
+
     }
 
     private void createCellPicker() {
@@ -183,15 +217,15 @@ public class App extends Application {
         borderPane.setBottom(vbox);
     }
 
-    private void createGrid(int rowCount, int colCount) {
+    private void createGrid() {
 
         GridPane grid = new GridPane();
         grid.setAlignment(Pos.CENTER);
         grid.setVgap(2);
         grid.setHgap(2);
 
-        for (int row = 0; row < rowCount; row++) {
-            for (int col = 0; col < colCount; col++) {
+        for (int row = 0; row < rows; row++) {
+            for (int col = 0; col < cols; col++) {
                 StackPane cell = new StackPane();
                 cell.setStyle(selectedStyle);
                 cell.setUserData(CellType.EMPTY);
