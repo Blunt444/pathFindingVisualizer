@@ -5,6 +5,8 @@ import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Scene;
 import javafx.scene.control.Label;
+import javafx.scene.control.Spinner;
+import javafx.scene.control.TextField;
 import javafx.scene.effect.ColorAdjust;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
@@ -48,8 +50,8 @@ public class App extends Application {
         startButton.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
         // startButton.setAlignment(Pos.CENTER);
 
-        startButton.setOnMouseClicked(e ->{
-            if(e.getClickCount() == 2){
+        startButton.setOnMouseClicked(e -> {
+            if (e.getClickCount() == 1) {
                 selectGridSize();
             }
         });
@@ -63,14 +65,38 @@ public class App extends Application {
         VBox vbox = new VBox(20, title, startButton);
         vbox.setAlignment(Pos.CENTER);
         VBox.setMargin(title, new Insets(0, 0, 0, 0));
-        
 
         root.setScene(new Scene(vbox, 800, 800));
         root.show();
     }
 
     private void selectGridSize() {
+        TextField numberRowField = new TextField();
+        // TextField numberColField = new TextField();
 
+        // int row = 10;
+        // int col = 10;
+        // UnaryOperator<TextFormatter.Change> integerFilter = (change) -> {
+        //     String newText = change.getControlNewText();
+        //     if (newText.matches("\\d*")) {
+        //         return change;
+        //     }
+        //     return null;
+        // };
+        // numberRowField.setTextFormatter(new TextFormatter<>(integerFilter));
+        // numberColField.setTextFormatter(new TextFormatter<>(integerFilter));
+        // VBox vbox = new VBox(10, numberRowField, numberColField);
+        // vbox.setAlignment(Pos.CENTER);
+        // root.setScene(new Scene(vbox, 800, 800));
+        // root.show();
+        Spinner<Integer> numberRowSpinner = new Spinner<>(10, 100, 1);
+        Spinner<Integer> numberColSpinner = new Spinner<>(10,100,1);
+
+        VBox vbox = new VBox(10, numberRowSpinner, numberColSpinner);
+        vbox.setAlignment(Pos.CENTER);
+
+        root.setScene(new Scene(vbox, 800, 800));
+        root.show();
     }
 
     private void createGrid() {
