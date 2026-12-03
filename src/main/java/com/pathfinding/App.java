@@ -3,14 +3,18 @@ package com.pathfinding;
 import javafx.application.Application;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
+import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Label;
 import javafx.scene.control.Spinner;
 import javafx.scene.control.TextField;
 import javafx.scene.effect.ColorAdjust;
+import javafx.scene.layout.BorderPane;
+import javafx.scene.layout.GridPane;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import javafx.scene.shape.Circle;
 import javafx.scene.text.Font;
 import javafx.stage.Stage;
 
@@ -21,9 +25,18 @@ public class App extends Application {
 
     private static Scene scene;
     private Stage root;
+    private BorderPane borderPane;
+
+    private CellType selectedCellType;
+
+    private boolean isStartPlaced = false;
+    private boolean isEndPlaced = false;
 
     private static final Font pixelFont = Font.loadFont(App.class.getResourceAsStream("font/LowresPixel-Regular.otf"), 24);
     private static final ColorAdjust dullEffect = new ColorAdjust();
+
+    private static final String unselectedStyle = "-fx-border-color: transparent; -fx-border-width: 2; -fx-padding: 5;";
+    private static final String selectedStyle = "-fx-border-color: dodgerblue; -fx-border-width: 2; -fx-padding: 5; -fx-border-radius: 5;";
 
     static {
         dullEffect.setBrightness(-0.3);
@@ -67,40 +80,129 @@ public class App extends Application {
         VBox.setMargin(title, new Insets(0, 0, 0, 0));
 
         root.setScene(new Scene(vbox, 800, 800));
+        root.setFullScreen(true);
         root.show();
     }
 
     private void selectGridSize() {
         TextField numberRowField = new TextField();
-        // TextField numberColField = new TextField();
 
-        // int row = 10;
-        // int col = 10;
-        // UnaryOperator<TextFormatter.Change> integerFilter = (change) -> {
-        //     String newText = change.getControlNewText();
-        //     if (newText.matches("\\d*")) {
-        //         return change;
-        //     }
-        //     return null;
-        // };
-        // numberRowField.setTextFormatter(new TextFormatter<>(integerFilter));
-        // numberColField.setTextFormatter(new TextFormatter<>(integerFilter));
-        // VBox vbox = new VBox(10, numberRowField, numberColField);
-        // vbox.setAlignment(Pos.CENTER);
-        // root.setScene(new Scene(vbox, 800, 800));
-        // root.show();
         Spinner<Integer> numberRowSpinner = new Spinner<>(10, 100, 1);
-        Spinner<Integer> numberColSpinner = new Spinner<>(10,100,1);
+        Spinner<Integer> numberColSpinner = new Spinner<>(10, 100, 1);
 
-        VBox vbox = new VBox(10, numberRowSpinner, numberColSpinner);
+        StackPane confirm = new StackPane();
+        Label confirmLabel = new Label("Conform");
+
+        confirm.getChildren().add(confirmLabel);
+
+        confirm.setOnMouseClicked(e -> {
+            if (e.getClickCount() == 1) {
+                createPathFinding(numberRowSpinner.getValue(), numberColSpinner.getValue());
+            }
+        });
+        confirm.setOnMouseEntered(e -> {
+            confirm.setOpacity(0.5);
+        });
+        confirm.setOnMouseExited(e -> {
+            confirm.setOpacity(1);
+        });
+
+        VBox vbox = new VBox(10, numberRowSpinner, numberColSpinner, confirm);
         vbox.setAlignment(Pos.CENTER);
 
         root.setScene(new Scene(vbox, 800, 800));
+        root.setFullScreen(true);
         root.show();
     }
 
-    private void createGrid() {
+    private void createPathFinding(int rowCount, int colCount) {
+        this.borderPane = new BorderPane();
 
+        createCellPicker();
+        createGrid(rowCount, colCount);
+    }
+
+    private void createCellPicker() {
+        GridPane grid = new GridPane();
+        grid.setAlignment(Pos.CENTER);
+
+        int col = 0;
+        for (CellType type : CellType.values()) {
+
+            Circle chip = new Circle(10, type.getColor());
+            Label name = new Label(type.name());
+            name.setFont(pixelFont);
+
+            VBox vbox = new VBox(10, chip, name);
+            vbox.setAlignment(Pos.CENTER);
+            vbox.setStyle(unselectedStyle);
+            vbox.setPrefSize(120, 120);
+
+            vbox.setOnMouseClicked(e -> {
+
+                for (Node node : grid.getChildren()) {
+                    node.setStyle(unselectedStyle);
+                }
+
+                if (e.getClickCount() == 1) {
+                    selectedCellType = type;
+                    vbox.setStyle(selectedStyle);
+                }
+            });
+
+            grid.add(vbox, col++, 0);
+        }
+
+        Label clickLabel = new Label("Click Any one of the Chip to Place");
+        clickLabel.setFont(pixelFont);
+        VBox vbox = new VBox(10, clickLabel, grid);
+        vbox.setAlignment(Pos.CENTER);
+        vbox.setPadding(new Insets(10));
+
+        borderPane.setBottom(vbox);
+    }
+
+    private void createGrid(int rowCount, int colCount) {
+
+        GridPane grid = new GridPane();
+        grid.setAlignment(Pos.CENTER);
+        grid.setVgap(2);
+        grid.setHgap(2);
+
+        for (int row = 0; row < rowCount; row++) {
+            for (int col = 0; col < colCount; col++) {
+                StackPane cell = new StackPane();
+                cell.setStyle(selectedStyle);
+
+                cell.setOnMouseClicked(e -> {
+                    if (e.getClickCount() == 2) {
+                        cell.setUserData(selectedCellType);
+                        if (selectedCellType == CellType.START) {
+                            isStartPlaced = true;
+                        } else if (selectedCellType == CellType.END) {
+                            isEndPlaced = true;
+                        }
+                    } else if (e.getClickCount() == 3) {
+                        if (cell.getUserData() == CellType.START) {
+                            isStartPlaced = false;
+                        } else if (cell.getUserData() == CellType.END) {
+                            isEndPlaced = false;
+                        }
+                        cell.setUserData(null);
+                    }
+                });
+
+                cell.setPrefSize(15, 15);
+                grid.add(cell, col, row);
+            }
+        }
+
+        borderPane.setCenter(grid);
+        BorderPane.setAlignment(grid, Pos.CENTER);
+
+        root.setScene(new Scene(borderPane, 800, 800));
+        root.setFullScreen(true);
+        root.show();
     }
 
     public static void main(String[] args) {
