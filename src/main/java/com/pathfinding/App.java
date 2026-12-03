@@ -7,10 +7,10 @@ import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Label;
 import javafx.scene.control.Spinner;
-import javafx.scene.control.TextField;
 import javafx.scene.effect.ColorAdjust;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.GridPane;
+import javafx.scene.layout.HBox;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
@@ -61,7 +61,6 @@ public class App extends Application {
         startLabel.setFont(Font.font(pixelFont.getFamily(), 30));
         startButton.getChildren().add(startLabel);
         startButton.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
-        // startButton.setAlignment(Pos.CENTER);
 
         startButton.setOnMouseClicked(e -> {
             if (e.getClickCount() == 1) {
@@ -85,19 +84,39 @@ public class App extends Application {
     }
 
     private void selectGridSize() {
-        TextField numberRowField = new TextField();
 
-        Spinner<Integer> numberRowSpinner = new Spinner<>(10, 100, 1);
-        Spinner<Integer> numberColSpinner = new Spinner<>(10, 100, 1);
+        Spinner<Integer> numberRowSpinner = new Spinner<>(10, 75, 1);
+        Spinner<Integer> numberColSpinner = new Spinner<>(10, 75, 1);
+
+        numberRowSpinner.setEditable(true);
+        numberColSpinner.setEditable(true);
+
+        Label rowLabel = new Label("Row Count: ");
+        Label colLabel = new Label("Col Count: ");
+
+        rowLabel.setFont(Font.font(pixelFont.getFamily(), 30));
+        colLabel.setFont(Font.font(pixelFont.getFamily(), 80));
+
+        HBox row = new HBox(10, rowLabel, numberRowSpinner);
+        HBox col = new HBox(10, colLabel, numberColSpinner);
+
+        row.setAlignment(Pos.CENTER);
+        col.setAlignment(Pos.CENTER);
 
         StackPane confirm = new StackPane();
-        Label confirmLabel = new Label("Conform");
-
+        Label confirmLabel = new Label("Conform!");
+        confirmLabel.setFont(Font.font(pixelFont.getFamily(), 30));
         confirm.getChildren().add(confirmLabel);
 
         confirm.setOnMouseClicked(e -> {
+
+            numberRowSpinner.increment(0);
+            numberColSpinner.increment(0);
+
             if (e.getClickCount() == 1) {
-                createPathFinding(numberRowSpinner.getValue(), numberColSpinner.getValue());
+                int rowCount = Math.min(numberRowSpinner.getValue(), 30);
+                int colCount = Math.min(numberColSpinner.getValue(), 80);
+                createPathFinding(rowCount, colCount);
             }
         });
         confirm.setOnMouseEntered(e -> {
@@ -107,7 +126,7 @@ public class App extends Application {
             confirm.setOpacity(1);
         });
 
-        VBox vbox = new VBox(10, numberRowSpinner, numberColSpinner, confirm);
+        VBox vbox = new VBox(20, row, col, confirm);
         vbox.setAlignment(Pos.CENTER);
 
         root.setScene(new Scene(vbox, 800, 800));
@@ -147,6 +166,8 @@ public class App extends Application {
                 if (e.getClickCount() == 1) {
                     selectedCellType = type;
                     vbox.setStyle(selectedStyle);
+                } else {
+                    selectedCellType = null;
                 }
             });
 
@@ -173,6 +194,7 @@ public class App extends Application {
             for (int col = 0; col < colCount; col++) {
                 StackPane cell = new StackPane();
                 cell.setStyle(selectedStyle);
+                cell.setUserData(CellType.EMPTY);
 
                 cell.setOnMouseClicked(e -> {
                     if (e.getClickCount() == 2) {
