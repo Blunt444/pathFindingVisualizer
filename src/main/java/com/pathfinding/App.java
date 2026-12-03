@@ -3,6 +3,7 @@ package com.pathfinding;
 import javafx.application.Application;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
+import javafx.scene.Cursor;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Label;
@@ -11,11 +12,13 @@ import javafx.scene.effect.ColorAdjust;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.Circle;
+import javafx.scene.shape.SVGPath;
 import javafx.scene.text.Font;
 import javafx.stage.Stage;
 
@@ -69,6 +72,7 @@ public class App extends Application {
         startLabel.setFont(Font.font(pixelFont.getFamily(), 30));
         startButton.getChildren().add(startLabel);
         startButton.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
+        startButton.setCursor(Cursor.HAND);
 
         startButton.setOnMouseClicked(e -> {
             if (e.getClickCount() == 1) {
@@ -115,6 +119,7 @@ public class App extends Application {
         Label confirmLabel = new Label("Conform!");
         confirmLabel.setFont(Font.font(pixelFont.getFamily(), 30));
         confirm.getChildren().add(confirmLabel);
+        confirm.setCursor(Cursor.HAND);
 
         confirm.setOnMouseClicked(e -> {
 
@@ -146,20 +151,31 @@ public class App extends Application {
         this.borderPane = new BorderPane();
 
         createCellPicker();
-        createGridSizeBlock();
+        createTopBar();
         createGrid();
     }
 
-    private void createGridSizeBlock() {
+    private void createTopBar(){
+        Region spacer = new Region();
+        HBox.setHgrow(spacer, Priority.ALWAYS);
+
+        HBox topBar = new HBox(createGridSizeBlock(), spacer, backToSelectGridSize());
+        topBar.setAlignment(Pos.CENTER);
+        topBar.setPadding(new Insets(10));
+
+        borderPane.setTop(topBar);
+    }
+
+    private HBox createGridSizeBlock() {
         Label rowLabel = new Label("Rows: ");
         Label rowCountLabel = new Label("" + rows);
         rowCountLabel.setTextFill(Color.SKYBLUE);
-        
+
         Label colLabel = new Label("Cols: ");
         Label colCountLabel = new Label("" + cols);
         colCountLabel.setTextFill(Color.SKYBLUE);
 
-        rowLabel.setFont(pixelFont); 
+        rowLabel.setFont(pixelFont);
         rowCountLabel.setFont(pixelFont);
         colLabel.setFont(pixelFont);
         colCountLabel.setFont(pixelFont);
@@ -168,11 +184,27 @@ public class App extends Application {
         HBox col = new HBox(2, colLabel, colCountLabel);
 
         HBox hbox = new HBox(10, row, col);
-        hbox.setPadding(new Insets(5));
+        hbox.setAlignment(Pos.CENTER_LEFT);
+        return hbox;
 
-        borderPane.setTop(hbox);
-        BorderPane.setAlignment(hbox, Pos.TOP_LEFT);
+    }
 
+    private Label backToSelectGridSize() {
+        SVGPath arrow = new SVGPath();
+        arrow.setContent("M10 0 L0 8 L10 16 L10 11 L24 11 L24 5 L10 5 Z");
+        arrow.setFill(Color.RED);
+
+        Label back = new Label("Resize", arrow);
+        back.setGraphicTextGap(8);
+        back.setFont(pixelFont);
+        back.setTextFill(Color.RED);
+        back.setCursor(Cursor.HAND);
+
+        back.setOnMouseClicked(e -> selectGridSize());
+        back.setOnMouseEntered(e -> back.setOpacity(0.5));
+        back.setOnMouseExited(e -> back.setOpacity(1));
+
+        return back;
     }
 
     private void createCellPicker() {
@@ -190,6 +222,10 @@ public class App extends Application {
             vbox.setAlignment(Pos.CENTER);
             vbox.setStyle(unselectedStyle);
             vbox.setPrefSize(120, 120);
+            vbox.setCursor(Cursor.HAND);
+
+            vbox.setOnMouseEntered(e -> vbox.setOpacity(0.5));
+            vbox.setOnMouseExited(e -> vbox.setOpacity(1));
 
             vbox.setOnMouseClicked(e -> {
 
