@@ -185,6 +185,7 @@ public class App extends Application {
         createCellPicker();
         clearAlert();
         createTopBar();
+        createUtils();
         createAlgoPicker();
         createGrid();
     }
@@ -192,8 +193,9 @@ public class App extends Application {
     private void clearAlert() {
         alertLabel.setText("");
         alertSecondsLeft = 0;
-        if (timeline != null)
+        if (timeline != null) {
             timeline.stop();
+        }
         timeline = null;
     }
 
@@ -275,8 +277,9 @@ public class App extends Application {
         for (Label label : labels) {
             label.setFont(Font.font(pixelFont.getFamily(), 20));
             label.setOnMouseClicked(e -> {
-                if (e.getClickCount() == 2)
+                if (e.getClickCount() == 2) {
                     startAlgo(label.getText());
+                }
             });
             label.setOnMouseEntered(e -> label.setOpacity(0.5));
             label.setOnMouseExited(e -> label.setOpacity(1));
@@ -290,6 +293,45 @@ public class App extends Application {
         hbox.getChildren().add(layout);
 
         borderPane.setRight(hbox);
+    }
+
+    private void createUtils() {
+
+        Label deleteAll = new Label("Clear All");
+        Label deletePathVisited = new Label("Clear Path and Visited");
+
+        deleteAll.setRotate(90);
+        deletePathVisited.setRotate(90);
+
+        deleteAll.setFont(Font.font(pixelFont.getFamily(), 20));
+        deletePathVisited.setFont(Font.font(pixelFont.getFamily(), 20));
+
+        deleteAll.setOnMouseClicked(e -> {
+            if (e.getClickCount() == 2) {
+                deleteAllMarkings();
+            }
+        });
+
+        deleteAll.setOnMouseEntered(e -> deleteAll.setOpacity(0.5));
+        deleteAll.setOnMouseExited(e -> deleteAll.setOpacity(1));
+
+        deletePathVisited.setOnMouseClicked(e -> {
+            if (e.getClickCount() == 2) {
+                deletePathAndVisited();
+            }
+        });
+
+        deletePathVisited.setOnMouseEntered(e -> deletePathVisited.setOpacity(0.5));
+        deletePathVisited.setOnMouseExited(e -> deletePathVisited.setOpacity(1));
+
+        Group wrapper1 = new Group(deleteAll);
+        Group wrapper2 = new Group(deletePathVisited);
+
+        VBox vbox = new VBox(30, wrapper1, wrapper2);
+        vbox.setAlignment(Pos.CENTER);
+        vbox.setPadding(new Insets(10));
+
+        borderPane.setLeft(vbox);
     }
 
     private void createCellPicker() {
@@ -444,7 +486,9 @@ public class App extends Application {
 
     private void startAlgo(String algo) {
 
-        if(isRunning) return;
+        if (isRunning) {
+            return;
+        }
 
         if (!isValid()) {
             showAlert("Not a Valid Grid", 5);
@@ -455,7 +499,11 @@ public class App extends Application {
         if (algo.equalsIgnoreCase("bfs")) {
             bfs();
         } else if (algo.equalsIgnoreCase("dfs")) {
-            dfs();
+            Map<StackPane, StackPane> parent = new HashMap<>();
+            List<StackPane> order = new ArrayList<>();
+            boolean found = dfs(start, parent, order, new boolean[rows][cols]);
+
+            animate(order, parent, found);
         }
     }
 
@@ -476,13 +524,15 @@ public class App extends Application {
                 int newRow = cell.row + d[0];
                 int newCol = cell.col + d[1];
 
-                if (!validBound(newRow, newCol) || visited[newRow][newCol])
+                if (!validBound(newRow, newCol) || visited[newRow][newCol]) {
                     continue;
+                }
 
                 StackPane stackPane = getGridCell(newRow, newCol);
 
-                if (stackPane.getUserData() == CellType.WALL)
+                if (stackPane.getUserData() == CellType.WALL) {
                     continue;
+                }
 
                 Cell newCell = new Cell(stackPane, newRow, newCol);
 
@@ -503,8 +553,41 @@ public class App extends Application {
 
     }
 
-    private void dfs() {
+    private boolean dfs(Cell cell, Map<StackPane, StackPane> parent, List<StackPane> order,
+            boolean[][] visited) {
 
+        visited[cell.row][cell.col] = true;
+
+        if (cell.stackPane == end.stackPane) {
+            return true;
+        }
+
+        if (cell.stackPane != start.stackPane) {
+            order.add(cell.stackPane);
+        }
+
+        for (int[] d : dir) {
+            int newRow = cell.row + d[0];
+            int newCol = cell.col + d[1];
+
+            if (!validBound(newRow, newCol) || visited[newRow][newCol]) {
+                continue;
+            }
+
+            StackPane pane = getGridCell(newRow, newCol);
+
+            if (pane.getUserData() == CellType.WALL) {
+                continue;
+            }
+
+            Cell newCell = new Cell(pane, newRow, newCol);
+            parent.put(pane, cell.stackPane);
+
+            if (dfs(newCell, parent, order, visited)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private void animate(List<StackPane> order, Map<StackPane, StackPane> parent, boolean found) {
@@ -533,15 +616,19 @@ public class App extends Application {
         isRunning = true;
         searchAnimation.setOnFinished(e -> {
             isRunning = false;
-            if(!found) showAlert("No Path Found", 5);
-            else showAlert("Path Found", 5);
+            if (!found) {
+                showAlert("No Path Found", 5);
+            } else {
+                showAlert("Path Found", 5);
+            }
         });
 
-        if(searchAnimation.getKeyFrames().isEmpty()){
+        if (searchAnimation.getKeyFrames().isEmpty()) {
             isRunning = false;
-            if(!found) showAlert("No Path Found", 5);
-        }
-        else{
+            if (!found) {
+                showAlert("No Path Found", 5);
+            }
+        } else {
             searchAnimation.play();
         }
     }
@@ -551,30 +638,44 @@ public class App extends Application {
             int nr = GridPane.getRowIndex(node);
             int nc = GridPane.getColumnIndex(node);
 
-            if (nr == r && nc == c)
+            if (nr == r && nc == c) {
                 return (StackPane) node;
+            }
         }
 
         return null;
     }
 
     private boolean validBound(int r, int c) {
-        if (r >= rows || c >= cols || r < 0 || c < 0)
+        if (r >= rows || c >= cols || r < 0 || c < 0) {
             return false;
+        }
         return true;
     }
 
     private void deleteAllMarkings() {
+        for (Node node : grid.getChildren()) {
+            StackPane pane = (StackPane) node;
 
+            eraseCell(pane);
+            colorCell(pane, CellType.EMPTY);
+        }
     }
 
-    private void deletePath() {
+    private void deletePathAndVisited() {
+        for (Node node : grid.getChildren()) {
+            StackPane pane = (StackPane) node;
 
+            if (pane.getUserData() == CellType.PATH || pane.getUserData() == CellType.VISITED) {
+                colorCell(pane, CellType.EMPTY);
+            }
+        }
     }
 
     private boolean isValid() {
-        if (start == null || end == null)
+        if (start == null || end == null) {
             return false;
+        }
 
         return true;
     }
