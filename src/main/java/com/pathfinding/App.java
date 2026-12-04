@@ -1,7 +1,9 @@
 package com.pathfinding;
 
 import java.util.ArrayList;
+import java.util.LinkedList;
 import java.util.List;
+import java.util.Queue;
 
 import javafx.animation.KeyFrame;
 import javafx.animation.Timeline;
@@ -39,8 +41,15 @@ public class App extends Application {
 
     private CellType selectedCellType;
 
+    private GridPane grid;
+
     private boolean isStartPlaced = false;
     private boolean isEndPlaced = false;
+
+    private Cell start;
+    private Cell end;
+
+    private int[][] dir = { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 }, { -1, -1 }, { -1, 1 }, { 1, -1 }, { 1, 1 } };
 
     private int rowDefault = 10;
     private int colDefault = 10;
@@ -262,7 +271,10 @@ public class App extends Application {
 
         for (Label label : labels) {
             label.setFont(Font.font(pixelFont.getFamily(), 20));
-            label.setOnMouseClicked(e -> startAlgo(label.getText()));
+            label.setOnMouseClicked(e -> {
+                if (e.getClickCount() == 2)
+                    startAlgo(label.getText());
+            });
             label.setOnMouseEntered(e -> label.setOpacity(0.5));
             label.setOnMouseExited(e -> label.setOpacity(1));
             label.setCursor(Cursor.HAND);
@@ -302,12 +314,17 @@ public class App extends Application {
                 for (Node node : grid.getChildren()) {
                     node.setStyle(unselectedStyle);
                 }
+                selectedCellType = null;
 
                 if (e.getClickCount() == 1) {
+
+                    if(type == CellType.PATH){
+                        showAlert("Path Type cannot be picked!", 5);
+                        return;
+                    }
+
                     selectedCellType = type;
                     vbox.setStyle(selectedStyle);
-                } else {
-                    selectedCellType = null;
                 }
             });
 
@@ -325,7 +342,7 @@ public class App extends Application {
 
     private void createGrid() {
 
-        GridPane grid = new GridPane();
+        grid = new GridPane();
         grid.setAlignment(Pos.CENTER);
         grid.setVgap(2);
         grid.setHgap(2);
@@ -333,7 +350,6 @@ public class App extends Application {
         for (int row = 0; row < rows; row++) {
             for (int col = 0; col < cols; col++) {
                 StackPane cell = new StackPane();
-                cell.setUserData(CellType.EMPTY);
                 colorCell(cell, CellType.EMPTY);
                 cell.setCursor(Cursor.HAND);
 
@@ -349,29 +365,32 @@ public class App extends Application {
                             return;
                         }
 
+                        if (cell.getUserData() == selectedCellType) {
+                            return;
+                        }
+
+                        if (selectedCellType == CellType.START && isStartPlaced) {
+                            showAlert("Already the Start is Placed", 5);
+                            return;
+                        }
+
+                        if (selectedCellType == CellType.END && isEndPlaced) {
+                            showAlert("Already the End is Placed", 5);
+                            return;
+                        }
+
+                        eraseCell(cell);
+
                         if (selectedCellType == CellType.START) {
-                            if (isStartPlaced) {
-                                showAlert("Already the Start is Placed", 5);
-                                return;
-                            }
+                            start = new Cell(cell, GridPane.getRowIndex(cell), GridPane.getColumnIndex(cell));
                             isStartPlaced = true;
                         } else if (selectedCellType == CellType.END) {
-                            if (isEndPlaced) {
-                                showAlert("Already the End is Placed", 5);
-                                return;
-                            }
+                            end = new Cell(cell, GridPane.getRowIndex(cell), GridPane.getColumnIndex(cell));
                             isEndPlaced = true;
                         }
-                        cell.setUserData(selectedCellType);
                         colorCell(cell, selectedCellType);
                     } else if (e.getClickCount() == 3) {
-                        if (cell.getUserData() == CellType.START) {
-                            isStartPlaced = false;
-                        } else if (cell.getUserData() == CellType.END) {
-                            isEndPlaced = false;
-                        }
-                        cell.setUserData(null);
-                        colorCell(cell, CellType.EMPTY);
+                        eraseCell(cell);
                     }
                 });
 
@@ -391,6 +410,18 @@ public class App extends Application {
         root.show();
     }
 
+    private void eraseCell(StackPane cell) {
+        if (cell.getUserData() == CellType.START) {
+            isStartPlaced = false;
+            start = null;
+        } else if (cell.getUserData() == CellType.END) {
+            isEndPlaced = false;
+            end = null;
+        }
+        colorCell(cell, CellType.EMPTY);
+
+    }
+
     private void showAlert(String alertText, int seconds) {
         clearAlert();
         alertLabel.setText(alertText);
@@ -406,7 +437,92 @@ public class App extends Application {
     }
 
     private void startAlgo(String algo) {
+        clearAlert();
 
+        if (!isValid()) {
+            showAlert("Not a Valid Grid", 5);
+            return;
+        }
+
+        showAlert("Running...");
+        if (algo.equalsIgnoreCase("bfs")) {
+            bfs();
+        } else if (algo.equalsIgnoreCase("dfs")) {
+            dfs();
+        }
+        clearAlert();
+    }
+
+    private void bfs() {
+        Queue<Cell> q = new LinkedList<>();
+        boolean[][] visited = new boolean[rows][cols];
+        q.offer(start);
+        visited[start.row][start.col] = true;
+
+        while (!q.isEmpty()) {
+            Cell cell = q.poll();
+            for (int[] d : dir) {
+
+                int newRow = cell.row + d[0];
+                int newCol = cell.col + d[1];
+
+                if (!validBound(newRow, newCol) || visited[newRow][newCol])
+                    continue;
+
+                StackPane stackPane = getGridCell(newRow, newCol);
+
+                if (stackPane.getUserData() == CellType.WALL)
+                    continue;
+
+                Cell newCell = new Cell(stackPane, newRow, newCol);
+
+                if (newCell.stackPane == end.stackPane) {
+                    return;
+                }
+
+                q.offer(newCell);
+                visited[newRow][newCol] = true;
+                colorCell(stackPane, CellType.PATH);
+            }
+        }
+
+    }
+
+    private void dfs() {
+
+    }
+
+    private StackPane getGridCell(int r, int c) {
+        for (Node node : grid.getChildren()) {
+            int nr = GridPane.getRowIndex(node);
+            int nc = GridPane.getColumnIndex(node);
+
+            if (nr == r && nc == c)
+                return (StackPane) node;
+        }
+
+        return null;
+    }
+
+    private boolean validBound(int r, int c) {
+        if (r >= rows || c >= cols || r < 0 || c < 0)
+            return false;
+        return true;
+    }
+
+    private void deleteAllMarkings() {
+
+    }
+
+    private void deletePath() {
+
+    }
+
+    private boolean isValid() {
+        if (start == null || end == null)
+            return false;
+
+        return true;
     }
 
     private void showAlert(String alertText) {
@@ -415,10 +531,11 @@ public class App extends Application {
     }
 
     private void colorCell(StackPane cell, CellType type) {
-        if (type == null) {
+        if (type == null || cell == null) {
             return;
         }
 
+        cell.setUserData(type);
         String hex = "#" + type.getColor().toString().substring(2, 8);
         cell.setStyle("-fx-background-color: " + hex + ";");
     }

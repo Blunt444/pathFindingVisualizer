@@ -1,3 +1,4 @@
 com\pathfinding\App.class
+com\pathfinding\Cell.class
 com\pathfinding\CellType.class
 module-info.class
