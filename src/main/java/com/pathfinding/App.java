@@ -1,5 +1,7 @@
 package com.pathfinding;
 
+import javafx.animation.KeyFrame;
+import javafx.animation.Timeline;
 import javafx.application.Application;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
@@ -12,7 +14,6 @@ import javafx.scene.effect.ColorAdjust;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
-import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
@@ -21,6 +22,7 @@ import javafx.scene.shape.Circle;
 import javafx.scene.shape.SVGPath;
 import javafx.scene.text.Font;
 import javafx.stage.Stage;
+import javafx.util.Duration;
 
 /**
  * JavaFX App
@@ -43,7 +45,12 @@ public class App extends Application {
     private int maxRow = 30;
     private int maxCol = 80;
 
-    private static final Font pixelFont = Font.loadFont(App.class.getResourceAsStream("font/LowresPixel-Regular.otf"), 24);
+    private static Label alertLabel = new Label();
+    private static int alertSecondsLeft = 0;
+    private static Timeline timeline;
+
+    private static final Font pixelFont = Font.loadFont(App.class.getResourceAsStream("font/LowresPixel-Regular.otf"),
+            24);
     private static final ColorAdjust dullEffect = new ColorAdjust();
 
     private static final String unselectedStyle = "-fx-border-color: transparent; -fx-border-width: 2; -fx-padding: 5;";
@@ -52,6 +59,8 @@ public class App extends Application {
     static {
         dullEffect.setBrightness(-0.3);
         dullEffect.setSaturation(-0.5);
+        alertLabel.setFont(pixelFont);
+        alertLabel.setAlignment(Pos.CENTER);
     }
 
     @Override
@@ -150,17 +159,43 @@ public class App extends Application {
     private void createPathFinding() {
         this.borderPane = new BorderPane();
 
+        isStartPlaced = false;
+        isEndPlaced = false;
+        selectedCellType = null;
+
         createCellPicker();
+        clearAlert();
         createTopBar();
         createGrid();
     }
 
-    private void createTopBar(){
-        Region spacer = new Region();
-        HBox.setHgrow(spacer, Priority.ALWAYS);
+    private void clearAlert() {
+        alertLabel.setText("");
+        alertSecondsLeft = 0;
+        if (timeline != null)
+            timeline.stop();
+        timeline = null;
+    }
 
-        HBox topBar = new HBox(createGridSizeBlock(), spacer, backToSelectGridSize());
-        topBar.setAlignment(Pos.CENTER);
+    private void createTopBar() {
+        // Region spacer1 = new Region();
+        // HBox.setHgrow(spacer1, Priority.ALWAYS);
+
+        // Region spacer2 = new Region();
+        // HBox.setHgrow(spacer2, Priority.ALWAYS);
+
+        // HBox topBar = new HBox(createGridSizeBlock(), spacer1, alertLabel, spacer2, backToSelectGridSize());
+        // alertLabel.setAlignment(Pos.CENTER);
+        // topBar.setAlignment(Pos.CENTER);
+        // topBar.setPadding(new Insets(10));
+
+        HBox sizeBlock = createGridSizeBlock();
+        Label back = backToSelectGridSize();
+
+        StackPane topBar = new StackPane(sizeBlock, alertLabel, back);
+        StackPane.setAlignment(sizeBlock, Pos.CENTER_LEFT);
+        StackPane.setAlignment(alertLabel, Pos.CENTER);
+        StackPane.setAlignment(back, Pos.CENTER_RIGHT);
         topBar.setPadding(new Insets(10));
 
         borderPane.setTop(topBar);
@@ -263,17 +298,29 @@ public class App extends Application {
         for (int row = 0; row < rows; row++) {
             for (int col = 0; col < cols; col++) {
                 StackPane cell = new StackPane();
-                cell.setStyle(selectedStyle);
                 cell.setUserData(CellType.EMPTY);
+                colorCell(cell, CellType.EMPTY);
+                cell.setCursor(Cursor.HAND);
 
                 cell.setOnMouseClicked(e -> {
                     if (e.getClickCount() == 2) {
-                        cell.setUserData(selectedCellType);
+
+                        if (selectedCellType == null) {
+                            showAlert("Select a Cell Type from the Picker", 5);
+                            return;
+                        }
+
                         if (selectedCellType == CellType.START) {
+                            if (isStartPlaced)
+                                return;
                             isStartPlaced = true;
                         } else if (selectedCellType == CellType.END) {
+                            if (isEndPlaced)
+                                return;
                             isEndPlaced = true;
                         }
+                        cell.setUserData(selectedCellType);
+                        colorCell(cell, selectedCellType);
                     } else if (e.getClickCount() == 3) {
                         if (cell.getUserData() == CellType.START) {
                             isStartPlaced = false;
@@ -281,8 +328,12 @@ public class App extends Application {
                             isEndPlaced = false;
                         }
                         cell.setUserData(null);
+                        colorCell(cell, CellType.EMPTY);
                     }
                 });
+
+                cell.setOnMouseEntered(e -> cell.setOpacity(0.5));
+                cell.setOnMouseExited(e -> cell.setOpacity(1));
 
                 cell.setPrefSize(15, 15);
                 grid.add(cell, col, row);
@@ -295,6 +346,29 @@ public class App extends Application {
         root.setScene(new Scene(borderPane, 800, 800));
         root.setFullScreen(true);
         root.show();
+    }
+
+    private void showAlert(String alertText, int seconds) {
+        clearAlert();
+        alertLabel.setText(alertText);
+        alertSecondsLeft = seconds;
+
+        timeline = new Timeline(new KeyFrame(Duration.seconds(1), e -> {
+            alertSecondsLeft--;
+        }));
+
+        timeline.setCycleCount(seconds);
+        timeline.setOnFinished(e -> clearAlert());
+        timeline.play();
+    }
+
+    private void colorCell(StackPane cell, CellType type) {
+        if (type == null) {
+            return;
+        }
+
+        String hex = "#" + type.getColor().toString().substring(2, 8);
+        cell.setStyle("-fx-background-color: " + hex + ";");
     }
 
     public static void main(String[] args) {
