@@ -1,8 +1,10 @@
 package com.pathfinding;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedList;
 import java.util.List;
+import java.util.Map;
 import java.util.Queue;
 
 import javafx.animation.KeyFrame;
@@ -63,6 +65,7 @@ public class App extends Application {
     private static Timeline timeline;
 
     private boolean isRunning = false;
+    private Timeline searchAnimation;
 
     private static final Font pixelFont = Font.loadFont(App.class.getResourceAsStream("font/LowresPixel-Regular.otf"),
             24);
@@ -318,8 +321,11 @@ public class App extends Application {
 
                 if (e.getClickCount() == 1) {
 
-                    if(type == CellType.PATH){
+                    if (type == CellType.PATH) {
                         showAlert("Path Type cannot be picked!", 5);
+                        return;
+                    } else if (type == CellType.VISITED) {
+                        showAlert("Visited Type cannot be picked!", 5);
                         return;
                     }
 
@@ -437,7 +443,8 @@ public class App extends Application {
     }
 
     private void startAlgo(String algo) {
-        clearAlert();
+
+        if(isRunning) return;
 
         if (!isValid()) {
             showAlert("Not a Valid Grid", 5);
@@ -450,16 +457,19 @@ public class App extends Application {
         } else if (algo.equalsIgnoreCase("dfs")) {
             dfs();
         }
-        clearAlert();
     }
 
     private void bfs() {
         Queue<Cell> q = new LinkedList<>();
         boolean[][] visited = new boolean[rows][cols];
+        Map<StackPane, StackPane> parent = new HashMap<>();
+        List<StackPane> order = new ArrayList<>();
+
         q.offer(start);
         visited[start.row][start.col] = true;
+        boolean isFound = false;
 
-        while (!q.isEmpty()) {
+        while (!q.isEmpty() && !isFound) {
             Cell cell = q.poll();
             for (int[] d : dir) {
 
@@ -476,20 +486,64 @@ public class App extends Application {
 
                 Cell newCell = new Cell(stackPane, newRow, newCol);
 
+                visited[newRow][newCol] = true;
+                parent.put(stackPane, cell.stackPane);
+
                 if (newCell.stackPane == end.stackPane) {
-                    return;
+                    isFound = true;
+                    break;
                 }
 
+                order.add(stackPane);
                 q.offer(newCell);
-                visited[newRow][newCol] = true;
-                colorCell(stackPane, CellType.PATH);
             }
         }
+
+        animate(order, parent, isFound);
 
     }
 
     private void dfs() {
 
+    }
+
+    private void animate(List<StackPane> order, Map<StackPane, StackPane> parent, boolean found) {
+        searchAnimation = new Timeline();
+        double time = 0;
+
+        for (StackPane stackPane : order) {
+            time += 15;
+            searchAnimation.getKeyFrames()
+                    .add(new KeyFrame(Duration.millis(time), e -> colorCell(stackPane, CellType.VISITED)));
+        }
+
+        if (found) {
+            List<StackPane> path = new ArrayList<>();
+            for (StackPane p = parent.get(end.stackPane); p != start.stackPane; p = parent.get(p)) {
+                path.add(p);
+            }
+
+            for (StackPane p : path) {
+                time += 40;
+                searchAnimation.getKeyFrames()
+                        .add(new KeyFrame(Duration.millis(time), e -> colorCell(p, CellType.PATH)));
+            }
+        }
+
+        isRunning = true;
+        searchAnimation.setOnFinished(e -> {
+            isRunning = false;
+            if(!found) showAlert("No Path Found", 5);
+            else showAlert("Path Found", 5);
+        });
+
+        if(searchAnimation.getKeyFrames().isEmpty()){
+            isRunning = false;
+            if(!found) showAlert("No Path Found", 5);
+        }
+        else{
+            searchAnimation.play();
+        }
     }
 
     private StackPane getGridCell(int r, int c) {
