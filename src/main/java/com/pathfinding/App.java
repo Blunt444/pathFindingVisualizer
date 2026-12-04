@@ -1,11 +1,15 @@
 package com.pathfinding;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import javafx.animation.KeyFrame;
 import javafx.animation.Timeline;
 import javafx.application.Application;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Cursor;
+import javafx.scene.Group;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Label;
@@ -48,6 +52,8 @@ public class App extends Application {
     private static Label alertLabel = new Label();
     private static int alertSecondsLeft = 0;
     private static Timeline timeline;
+
+    private boolean isRunning = false;
 
     private static final Font pixelFont = Font.loadFont(App.class.getResourceAsStream("font/LowresPixel-Regular.otf"),
             24);
@@ -162,10 +168,12 @@ public class App extends Application {
         isStartPlaced = false;
         isEndPlaced = false;
         selectedCellType = null;
+        isRunning = false;
 
         createCellPicker();
         clearAlert();
         createTopBar();
+        createAlgoPicker();
         createGrid();
     }
 
@@ -178,16 +186,6 @@ public class App extends Application {
     }
 
     private void createTopBar() {
-        // Region spacer1 = new Region();
-        // HBox.setHgrow(spacer1, Priority.ALWAYS);
-
-        // Region spacer2 = new Region();
-        // HBox.setHgrow(spacer2, Priority.ALWAYS);
-
-        // HBox topBar = new HBox(createGridSizeBlock(), spacer1, alertLabel, spacer2, backToSelectGridSize());
-        // alertLabel.setAlignment(Pos.CENTER);
-        // topBar.setAlignment(Pos.CENTER);
-        // topBar.setPadding(new Insets(10));
 
         HBox sizeBlock = createGridSizeBlock();
         Label back = backToSelectGridSize();
@@ -240,6 +238,43 @@ public class App extends Application {
         back.setOnMouseExited(e -> back.setOpacity(1));
 
         return back;
+    }
+
+    private void createAlgoPicker() {
+
+        HBox hbox = new HBox(15);
+        hbox.setAlignment(Pos.CENTER);
+
+        Label pickLabel = new Label("Pick any of the algo");
+        pickLabel.setFont(Font.font(pixelFont.getFamily(), 15));
+        pickLabel.setRotate(-90);
+
+        VBox layout = new VBox(40);
+        layout.setAlignment(Pos.CENTER);
+        layout.setPadding(new Insets(10));
+
+        List<Label> labels = new ArrayList<>();
+
+        labels.add(new Label("BFS"));
+        labels.add(new Label("DFS"));
+        labels.add(new Label("A*"));
+        labels.add(new Label("DJISKTRA"));
+
+        for (Label label : labels) {
+            label.setFont(Font.font(pixelFont.getFamily(), 20));
+            label.setOnMouseClicked(e -> startAlgo(label.getText()));
+            label.setOnMouseEntered(e -> label.setOpacity(0.5));
+            label.setOnMouseExited(e -> label.setOpacity(1));
+            label.setCursor(Cursor.HAND);
+
+            label.setRotate(-90);
+            layout.getChildren().add(new Group(label));
+        }
+
+        hbox.getChildren().add(new Group(pickLabel));
+        hbox.getChildren().add(layout);
+
+        borderPane.setRight(hbox);
     }
 
     private void createCellPicker() {
@@ -305,18 +340,26 @@ public class App extends Application {
                 cell.setOnMouseClicked(e -> {
                     if (e.getClickCount() == 2) {
 
+                        if (isRunning) {
+                            return;
+                        }
+
                         if (selectedCellType == null) {
                             showAlert("Select a Cell Type from the Picker", 5);
                             return;
                         }
 
                         if (selectedCellType == CellType.START) {
-                            if (isStartPlaced)
+                            if (isStartPlaced) {
+                                showAlert("Already the Start is Placed", 5);
                                 return;
+                            }
                             isStartPlaced = true;
                         } else if (selectedCellType == CellType.END) {
-                            if (isEndPlaced)
+                            if (isEndPlaced) {
+                                showAlert("Already the End is Placed", 5);
                                 return;
+                            }
                             isEndPlaced = true;
                         }
                         cell.setUserData(selectedCellType);
@@ -360,6 +403,15 @@ public class App extends Application {
         timeline.setCycleCount(seconds);
         timeline.setOnFinished(e -> clearAlert());
         timeline.play();
+    }
+
+    private void startAlgo(String algo) {
+
+    }
+
+    private void showAlert(String alertText) {
+        clearAlert();
+        alertLabel.setText(alertText);
     }
 
     private void colorCell(StackPane cell, CellType type) {
