@@ -54,16 +54,16 @@ public class App extends Application {
     private Cell start;
     private Cell end;
 
-    private int[][] dir = { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 }, { -1, -1 }, { -1, 1 }, { 1, -1 }, { 1, 1 } };
+    private final int[][] dir = { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 }, { -1, -1 }, { -1, 1 }, { 1, -1 }, { 1, 1 } };
 
-    private int rowDefault = 10;
-    private int colDefault = 10;
+    private final int rowDefault = 10;
+    private final int colDefault = 10;
     private int rows = rowDefault;
     private int cols = colDefault;
-    private int maxRow = 30;
-    private int maxCol = 80;
+    private final int maxRow = 30;
+    private final int maxCol = 80;
 
-    private static Label alertLabel = new Label();
+    private static final Label alertLabel = new Label();
     private static int alertSecondsLeft = 0;
     private static Timeline timeline;
 
@@ -180,7 +180,8 @@ public class App extends Application {
     private void createPathFinding() {
         this.borderPane = new BorderPane();
 
-        if(searchAnimation != null) searchAnimation.stop();
+        if (searchAnimation != null)
+            searchAnimation.stop();
         start = null;
         end = null;
         isStartPlaced = false;
@@ -308,12 +309,18 @@ public class App extends Application {
 
         Label deleteAll = new Label("Clear All");
         Label deletePathVisited = new Label("Clear Path and Visited");
+        Label randomWall = new Label("Random Walls");
+        Label randomMud = new Label("Random Muds");
 
         deleteAll.setRotate(90);
         deletePathVisited.setRotate(90);
+        randomWall.setRotate(90);
+        randomMud.setRotate(90);
 
         deleteAll.setFont(Font.font(pixelFont.getFamily(), 20));
         deletePathVisited.setFont(Font.font(pixelFont.getFamily(), 20));
+        randomWall.setFont(Font.font(pixelFont.getFamily(), 20));
+        randomMud.setFont(Font.font(pixelFont.getFamily(), 20));
 
         deleteAll.setOnMouseClicked(e -> {
             if (e.getClickCount() == 2) {
@@ -333,14 +340,63 @@ public class App extends Application {
         deletePathVisited.setOnMouseEntered(e -> deletePathVisited.setOpacity(0.5));
         deletePathVisited.setOnMouseExited(e -> deletePathVisited.setOpacity(1));
 
+        randomWall.setOnMouseClicked(e -> {
+            if(e.getClickCount() == 2){
+                randomWalls();
+            }
+        });
+
+        randomWall.setOnMouseEntered(e -> randomWall.setOpacity(0.5));
+        randomWall.setOnMouseExited(e -> randomWall.setOpacity(1));
+
+        randomMud.setOnMouseClicked(e -> {
+            if(e.getClickCount() == 2){
+                randomMuds();
+            }
+        });
+
+        randomMud.setOnMouseEntered(e -> randomMud.setOpacity(0.5));
+        randomMud.setOnMouseExited(e -> randomMud.setOpacity(1));
+
         Group wrapper1 = new Group(deleteAll);
         Group wrapper2 = new Group(deletePathVisited);
+        Group wrapper3 = new Group(randomWall);
+        Group wrapper4 = new Group(randomMud);
 
-        VBox vbox = new VBox(30, wrapper1, wrapper2);
+        VBox vbox = new VBox(30, wrapper1, wrapper2, wrapper3, wrapper4);
         vbox.setAlignment(Pos.CENTER);
         vbox.setPadding(new Insets(10));
 
         borderPane.setLeft(vbox);
+    }
+
+    private void randomWalls() {
+
+        if (isRunning)
+            return;
+
+        for (Node node : grid.getChildren()) {
+            StackPane pane = (StackPane) node;
+
+            if (pane.getUserData() == CellType.START || pane.getUserData() == CellType.END)
+                continue;
+
+            colorCell(pane, Math.random() < 0.25 ? CellType.WALL : CellType.EMPTY);
+        }
+    }
+
+    private void randomMuds() {
+        if (isRunning)
+            return;
+
+        for (Node node : grid.getChildren()) {
+            StackPane pane = (StackPane) node;
+
+            if (pane.getUserData() == CellType.START || pane.getUserData() == CellType.END)
+                continue;
+
+            colorCell(pane, Math.random() < 0.35 ? CellType.MUD : CellType.EMPTY);
+        }
     }
 
     private void createCellPicker() {
@@ -732,6 +788,8 @@ public class App extends Application {
     }
 
     private void deleteAllMarkings() {
+        if (isRunning)
+            return;
         for (Node node : grid.getChildren()) {
             StackPane pane = (StackPane) node;
 
@@ -741,6 +799,8 @@ public class App extends Application {
     }
 
     private void deletePathAndVisited() {
+        if (isRunning)
+            return;
         for (Node node : grid.getChildren()) {
             StackPane pane = (StackPane) node;
 
