@@ -8,7 +8,8 @@ public enum CellType {
     END(Color.RED),
     WALL(Color.SKYBLUE),
     PATH(Color.ORANGE),
-    VISITED(Color.BLUEVIOLET);
+    VISITED(Color.BLUEVIOLET),
+    MUD(Color.BROWN);
 
     private final Color color;
 

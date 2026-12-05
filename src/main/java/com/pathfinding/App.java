@@ -1,10 +1,13 @@
 package com.pathfinding;
 
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.Map;
+import java.util.PriorityQueue;
 import java.util.Queue;
 
 import javafx.animation.KeyFrame;
@@ -143,7 +146,7 @@ public class App extends Application {
         col.setAlignment(Pos.CENTER);
 
         StackPane confirm = new StackPane();
-        Label confirmLabel = new Label("Conform!");
+        Label confirmLabel = new Label("Confirm!");
         confirmLabel.setFont(Font.font(pixelFont.getFamily(), 30));
         confirm.getChildren().add(confirmLabel);
         confirm.setCursor(Cursor.HAND);
@@ -177,6 +180,9 @@ public class App extends Application {
     private void createPathFinding() {
         this.borderPane = new BorderPane();
 
+        if(searchAnimation != null) searchAnimation.stop();
+        start = null;
+        end = null;
         isStartPlaced = false;
         isEndPlaced = false;
         selectedCellType = null;
@@ -247,7 +253,10 @@ public class App extends Application {
         back.setTextFill(Color.RED);
         back.setCursor(Cursor.HAND);
 
-        back.setOnMouseClicked(e -> selectGridSize());
+        back.setOnMouseClicked(e -> {
+            if (!isRunning)
+                selectGridSize();
+        });
         back.setOnMouseEntered(e -> back.setOpacity(0.5));
         back.setOnMouseExited(e -> back.setOpacity(1));
 
@@ -271,7 +280,7 @@ public class App extends Application {
 
         labels.add(new Label("BFS"));
         labels.add(new Label("DFS"));
-        labels.add(new Label("A*"));
+        // labels.add(new Label("A*"));
         labels.add(new Label("DJISKTRA"));
 
         for (Label label : labels) {
@@ -504,6 +513,10 @@ public class App extends Application {
             boolean found = dfs(start, parent, order, new boolean[rows][cols]);
 
             animate(order, parent, found);
+        } else if (algo.equalsIgnoreCase("a*")) {
+            aStar();
+        } else if (algo.equalsIgnoreCase("djisktra")) {
+            djisktra();
         }
     }
 
@@ -588,6 +601,71 @@ public class App extends Application {
             }
         }
         return false;
+    }
+
+    private void aStar() {
+
+    }
+
+    private record Entry(Cell cell, double dist) {
+    }
+
+    private void djisktra() {
+        PriorityQueue<Entry> q = new PriorityQueue<>(Comparator.comparingDouble(Entry::dist));
+        double[][] dist = new double[rows][cols];
+        for (double[] line : dist)
+            Arrays.fill(line, Double.MAX_VALUE);
+
+        boolean[][] done = new boolean[rows][cols];
+        Map<StackPane, StackPane> parent = new HashMap<>();
+        List<StackPane> order = new ArrayList<>();
+        boolean found = false;
+
+        dist[start.row][start.col] = 0;
+        q.offer(new Entry(start, 0));
+
+        while (!q.isEmpty()) {
+            Cell cell = q.poll().cell();
+
+            if (done[cell.row][cell.col])
+                continue;
+            done[cell.row][cell.col] = true;
+
+            if (cell.stackPane == end.stackPane) {
+                found = true;
+                break;
+            }
+
+            if (cell.stackPane != start.stackPane)
+                order.add(cell.stackPane);
+
+            for (int[] d : dir) {
+                int nr = cell.row + d[0];
+                int nc = cell.col + d[1];
+
+                if (!validBound(nr, nc) || done[nr][nc])
+                    continue;
+
+                StackPane pane = getGridCell(nr, nc);
+                if (pane.getUserData() == CellType.WALL)
+                    continue;
+
+                double stepCost = (d[0] != 0 && d[1] != 0) ? Math.sqrt(2) : 1;
+                if (pane.getUserData() == CellType.MUD) {
+                    stepCost *= 5;
+                }
+                double newDist = dist[cell.row][cell.col] + stepCost;
+
+                if (newDist < dist[nr][nc]) {
+                    dist[nr][nc] = newDist;
+                    parent.put(pane, cell.stackPane);
+                    q.offer(new Entry(new Cell(pane, nr, nc), newDist));
+                }
+            }
+        }
+
+        animate(order, parent, found);
+
     }
 
     private void animate(List<StackPane> order, Map<StackPane, StackPane> parent, boolean found) {
