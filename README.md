@@ -60,3 +60,8 @@ mvn clean javafx:run
 
 # License
 The source code is licensed under the [MIT License](LICENSE).
+
+# Photots from project in live
+
+![demo 1](images/demo1.png)
+![demo 2](images/demo2.png)
