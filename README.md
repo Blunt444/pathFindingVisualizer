@@ -35,8 +35,6 @@ The **zine pdf** format is available in the /images.
 
 *(Note: If the grid overlaps with other buttons, Please resize it to a smaller size)*
 
-# Images from the live view of the application
-
 # Setup
 1. Clone the repo
 ```bash
@@ -50,6 +48,13 @@ cd pathFindingVisualizer
 ```bash 
 mvn clean javafx:run
 ```
+
+# How to run the release
+1. Download the release(Only for windows available so far).
+2. Extract it to your preferred location.
+3. Open the folder PathFindingVisualizer/PathFindingVisualizer and look for a **PathFindingVisualizer.exe** file.
+4. Double click it to run.5. If windows defender stopped you, just click **More Info** and Click **Run anyway**.
+5. If windows defender blocks the application, click **More Info** and then click **Run anyway** to launch it.
 
 # Prerequisites
 - Java 21
