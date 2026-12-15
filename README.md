@@ -2,7 +2,7 @@
 **Path finding visualizer** is a **JavaFX** based application which finds a path from a starting point to an ending point using path finding algorithms. Used algorithms are **BFS**, **DFS** and **DJIKSTRA**.
 
 # Zine Cover
-[Zine Image]()
+![Zine Image](images/zine.jpg)
 The **zine pdf** format is available in the /images.
 
 # Algorithms
