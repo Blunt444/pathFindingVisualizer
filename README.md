@@ -4,6 +4,7 @@
 # Read this before you start
 1. Most of the text are buttons. **Single Click** the **Start!**, **Confirm!** and **Resize** buttons and the **chip types**, and **Double Click** the **algorithm names** and the **utilities** to execute what the text says.
 2. If you do an invalid action, a alert will be popped on the **Top-Center** of the screen with respective message.
+3. If the grid overlaps with the texts around the screen, please click **Resize** and choose a smaller size.
 
 # Zine Cover
 ![Zine Image](images/zine.jpg)
